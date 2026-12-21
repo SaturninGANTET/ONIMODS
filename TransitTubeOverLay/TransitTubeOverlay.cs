@@ -1,25 +1,26 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace TransitTubeOverlay
 {
     public class TransitTubeOverlay : OverlayModes.Mode
     {
-        private static ICollection<Tag> _targetIDs;
-        public static ICollection<Tag> TargetIDs
+        private static HashSet<Tag> _targetIDs;
+        public static HashSet<Tag> TargetIDs
         {
             get
             {
                 if(_targetIDs == null)
                 {
-                    _targetIDs = new List<Tag>() { "TravelTube", "TravelTubeEntrance", "TravelTubeWallBridge" };
+                    _targetIDs = new HashSet<Tag>() { "TravelTube", "TravelTubeEntrance", "TravelTubeWallBridge" };
                 }
                 return _targetIDs;
             }
         }
 
         private UniformGrid<SaveLoadRoot> partition;
-        private HashSet<SaveLoadRoot> layerTargets = new HashSet<SaveLoadRoot>();
+        private HybridListHashSet<SaveLoadRoot> layerTargets = new HybridListHashSet<SaveLoadRoot>();
         private int overlayLayer;
         private int cameraLayerMask;
 
@@ -46,7 +47,7 @@ namespace TransitTubeOverlay
 
         public override void Disable()
         {
-            ResetDisplayValues(partition.GetAllItems());
+            ResetDisplayValues<SaveLoadRoot>(partition.GetAllItems().ToList());
             Camera.main.cullingMask &= ~cameraLayerMask;
             SelectTool.Instance.ClearLayerMask();
 
@@ -82,9 +83,12 @@ namespace TransitTubeOverlay
             Vector2I min, max;
             Grid.GetVisibleExtents(out min, out max);
 
-            RemoveOffscreenTargets(layerTargets, min, max);
+            RemoveOffscreenTargets<SaveLoadRoot>(layerTargets, min, max);
 
-            foreach (SaveLoadRoot root in partition.GetAllIntersecting(min, max))
+            HashSet<SaveLoadRoot> intersetings = new HashSet<SaveLoadRoot>();
+            partition.GetAllIntersecting(min, max, intersetings);
+
+            foreach (SaveLoadRoot root in intersetings)
             {
                 if (root == null) continue;
                 
